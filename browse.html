@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dataset Browser</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: rgba(30, 41, 59, 0.7);
+            --surface-color-hover: rgba(51, 65, 85, 0.8);
+            --primary-color: #3b82f6;
+            --primary-glow: rgba(59, 130, 246, 0.4);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --glass-blur: blur(12px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 85% 30%, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: var(--surface-color);
+            backdrop-filter: var(--glass-blur);
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--surface-color-hover);
+            transform: translateY(-1px);
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #2563eb;
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .counter {
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+            color: var(--text-muted);
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .loading-state {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-grow: 1;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .comparison-view {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            display: none;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .comparison-view.visible {
+            display: grid;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .image-card {
+            background: var(--surface-color);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .image-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        .image-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .image-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+
+        .image-label {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .card-content {
+            padding: 1.5rem;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .device-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: #e2e8f0;
+        }
+
+        .original-caption {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            flex-grow: 1;
+        }
+
+        .analysis-section {
+            background: var(--surface-color);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            display: none;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            transition-delay: 0.1s;
+        }
+
+        .analysis-section.visible {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .analysis-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .analysis-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .analysis-title::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        .comparative-caption {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #e2e8f0;
+            white-space: pre-wrap;
+            background: rgba(0,0,0,0.2);
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            border-left: 3px solid var(--primary-color);
+        }
+
+        .article-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: color 0.2s ease;
+        }
+
+        .article-link:hover {
+            color: #60a5fa;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 1024px) {
+            .comparison-view {
+                grid-template-columns: 1fr;
+            }
+            .image-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Dataset Explorer</h1>
+        <div class="controls">
+            <button id="btn-prev" class="btn" disabled>Previous</button>
+            <span id="counter" class="counter">0 / 0</span>
+            <button id="btn-next" class="btn btn-primary" disabled>Next</button>
+        </div>
+    </header>
+
+    <div id="loading" class="loading-state">Loading dataset...</div>
+    <div id="error-state" class="loading-state" style="display: none; color: #ef4444;"></div>
+
+    <div id="comparison-view" class="comparison-view">
+        <div class="image-card">
+            <div class="image-container">
+                <div class="image-label">Image A</div>
+                <img id="img-a" src="" alt="Image A">
+            </div>
+            <div class="card-content">
+                <div id="device-a" class="device-name">-</div>
+                <div class="original-caption">
+                    <strong>Caption:</strong> <span id="caption-a">-</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="image-card">
+            <div class="image-container">
+                <div class="image-label">Image B</div>
+                <img id="img-b" src="" alt="Image B">
+            </div>
+            <div class="card-content">
+                <div id="device-b" class="device-name">-</div>
+                <div class="original-caption">
+                    <strong>Caption:</strong> <span id="caption-b">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="analysis-section" class="analysis-section">
+        <div class="analysis-header">
+            <div class="analysis-title">Comparative Analysis</div>
+            <a id="article-link" href="#" target="_blank" class="article-link">
+                Read Full Article 
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+            </a>
+        </div>
+        <div id="comparative-caption" class="comparative-caption">-</div>
+    </div>
+</div>
+
+<script>
+    let dataset = [];
+    let currentIndex = 0;
+
+    const DOMElements = {
+        loading: document.getElementById('loading'),
+        errorState: document.getElementById('error-state'),
+        comparisonView: document.getElementById('comparison-view'),
+        analysisSection: document.getElementById('analysis-section'),
+        btnPrev: document.getElementById('btn-prev'),
+        btnNext: document.getElementById('btn-next'),
+        counter: document.getElementById('counter'),
+        imgA: document.getElementById('img-a'),
+        imgB: document.getElementById('img-b'),
+        deviceA: document.getElementById('device-a'),
+        deviceB: document.getElementById('device-b'),
+        captionA: document.getElementById('caption-a'),
+        captionB: document.getElementById('caption-b'),
+        comparativeCaption: document.getElementById('comparative-caption'),
+        articleLink: document.getElementById('article-link')
+    };
+
+    async function loadDataset() {
+        try {
+            const response = await fetch('dataset/dataset.jsonl');
+            if (!response.ok) {
+                throw new Error(`Failed to load dataset: ${response.status} ${response.statusText}`);
+            }
+            const text = await response.text();
+            
+            // Parse JSONL
+            dataset = text.trim().split('\n')
+                .filter(line => line.trim() !== '')
+                .map(line => {
+                    try {
+                        return JSON.parse(line);
+                    } catch (e) {
+                        console.error('Failed to parse line:', line);
+                        return null;
+                    }
+                })
+                .filter(item => item !== null);
+            
+            if (dataset.length === 0) {
+                throw new Error("Dataset is empty or could not be parsed.");
+            }
+
+            DOMElements.loading.style.display = 'none';
+            renderCurrentItem();
+            setupEventListeners();
+        } catch (error) {
+            DOMElements.loading.style.display = 'none';
+            DOMElements.errorState.style.display = 'flex';
+            DOMElements.errorState.textContent = 'Error: ' + error.message;
+            console.error(error);
+        }
+    }
+
+    function renderCurrentItem() {
+        if (dataset.length === 0) return;
+        
+        const item = dataset[currentIndex];
+        
+        // Hide views temporarily for transition effect
+        DOMElements.comparisonView.classList.remove('visible');
+        DOMElements.analysisSection.classList.remove('visible');
+        
+        setTimeout(() => {
+            // Update Data
+            DOMElements.imgA.src = `dxomark/images/${item.image_a}`;
+            DOMElements.imgB.src = `dxomark/images/${item.image_b}`;
+            
+            DOMElements.imgA.onerror = () => { DOMElements.imgA.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23fff">Image missing</text></svg>'; };
+            DOMElements.imgB.onerror = () => { DOMElements.imgB.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23fff">Image missing</text></svg>'; };
+
+            DOMElements.deviceA.textContent = item.device_a || 'Unknown Device A';
+            DOMElements.deviceB.textContent = item.device_b || 'Unknown Device B';
+            
+            DOMElements.captionA.textContent = item.original_caption_a || 'N/A';
+            DOMElements.captionB.textContent = item.original_caption_b || 'N/A';
+            
+            DOMElements.comparativeCaption.textContent = item.comparative_caption || 'N/A';
+            
+            if (item.article_url) {
+                DOMElements.articleLink.href = item.article_url;
+                DOMElements.articleLink.style.display = 'inline-flex';
+            } else {
+                DOMElements.articleLink.style.display = 'none';
+            }
+
+            // Update Counter
+            DOMElements.counter.textContent = `${currentIndex + 1} / ${dataset.length}`;
+
+            // Update Buttons
+            DOMElements.btnPrev.disabled = currentIndex === 0;
+            DOMElements.btnNext.disabled = currentIndex === dataset.length - 1;
+
+            // Show views
+            requestAnimationFrame(() => {
+                DOMElements.comparisonView.classList.add('visible');
+                DOMElements.analysisSection.classList.add('visible');
+            });
+        }, 300); // Wait for fade out
+    }
+
+    function setupEventListeners() {
+        DOMElements.btnPrev.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderCurrentItem();
+            }
+        });
+
+        DOMElements.btnNext.addEventListener('click', () => {
+            if (currentIndex < dataset.length - 1) {
+                currentIndex++;
+                renderCurrentItem();
+            }
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' && currentIndex > 0) {
+                currentIndex--;
+                renderCurrentItem();
+            } else if (e.key === 'ArrowRight' && currentIndex < dataset.length - 1) {
+                currentIndex++;
+                renderCurrentItem();
+            }
+        });
+    }
+
+    // Initialize
+    loadDataset();
+</script>
+</body>
+</html>

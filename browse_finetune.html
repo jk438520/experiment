@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finetune Dataset Viewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --ink: #192126;
+      --muted: #5d666d;
+      --card: #fffdf9;
+      --line: #d7ccbc;
+      --accent: #086972;
+      --accent-soft: #d9eef0;
+      --warn: #a13b00;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      color: var(--ink);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 0%, #efe6d9 0%, transparent 45%),
+        radial-gradient(circle at 95% 10%, #d6edf0 0%, transparent 40%),
+        var(--bg);
+      background-attachment: fixed;
+      padding: 1rem;
+    }
+
+    .shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      gap: 1rem;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 1rem;
+      box-shadow: 0 8px 24px rgba(25, 33, 38, 0.06);
+    }
+
+    .topbar {
+      display: grid;
+      gap: 0.8rem;
+      grid-template-columns: 1fr;
+      align-items: center;
+    }
+
+    .title {
+      font-size: clamp(1.2rem, 2.2vw, 1.7rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 0.15rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    button,
+    input {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 10px;
+      font: inherit;
+      padding: 0.45rem 0.75rem;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 120ms ease, background-color 120ms ease;
+    }
+
+    button:hover:enabled {
+      transform: translateY(-1px);
+      background: var(--accent-soft);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .primary:hover:enabled {
+      background: #06565d;
+    }
+
+    .counter {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-left: 0.4rem;
+      min-width: 110px;
+    }
+
+    .jump {
+      width: 80px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 0.95rem;
+      min-height: 1.2rem;
+    }
+
+    .status.error {
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    .meta-grid {
+      display: grid;
+      gap: 0.75rem;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      margin-bottom: 0.6rem;
+    }
+
+    .meta-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.7rem;
+      background: #fff;
+    }
+
+    .label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .value {
+      font-size: 0.95rem;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .text-block {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 0.8rem;
+      margin-top: 0.75rem;
+    }
+
+    .text-pre {
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 0.93rem;
+    }
+
+    .media-grid {
+      display: grid;
+      gap: 0.75rem;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    }
+
+    .media-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      display: grid;
+      grid-template-rows: auto auto;
+    }
+
+    .thumb-wrap {
+      aspect-ratio: 4 / 3;
+      background: #e6dfd4;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #111;
+    }
+
+    .media-caption {
+      padding: 0.55rem 0.65rem;
+      border-top: 1px solid var(--line);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      word-break: break-all;
+      color: var(--muted);
+    }
+
+    details {
+      margin-top: 0.8rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 0.75rem 0.85rem;
+      font-weight: 600;
+      border-bottom: 1px solid transparent;
+    }
+
+    details[open] summary {
+      border-bottom-color: var(--line);
+    }
+
+    .details-body {
+      padding: 0.85rem;
+    }
+
+    .mono {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+
+    @media (min-width: 980px) {
+      .topbar {
+        grid-template-columns: 1fr auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="panel">
+      <div class="topbar">
+        <div>
+          <h1 class="title">Finetune Dataset Viewer</h1>
+          <p class="subtitle">File: <code>dataset/finetune_dataset.jsonl</code></p>
+        </div>
+        <div class="controls">
+          <button id="prevBtn" disabled>Prev</button>
+          <button id="nextBtn" class="primary" disabled>Next</button>
+          <span id="counter" class="counter">0 / 0</span>
+          <input id="jumpInput" class="jump" type="number" min="1" step="1" placeholder="index">
+          <button id="jumpBtn" disabled>Go</button>
+        </div>
+      </div>
+      <p id="status" class="status">Loading dataset...</p>
+    </section>
+
+    <section class="panel">
+      <div class="meta-grid">
+        <div class="meta-item">
+          <div class="label">Sample Id</div>
+          <div id="sampleId" class="value">-</div>
+        </div>
+        <div class="meta-item">
+          <div class="label">Device A</div>
+          <div id="deviceA" class="value">-</div>
+        </div>
+        <div class="meta-item">
+          <div class="label">Device B</div>
+          <div id="deviceB" class="value">-</div>
+        </div>
+        <div class="meta-item">
+          <div class="label">Article URL</div>
+          <div id="articleUrl" class="value">-</div>
+        </div>
+      </div>
+
+      <div class="text-block">
+        <div class="label">Target</div>
+        <div id="targetText" class="text-pre">-</div>
+      </div>
+
+      <details>
+        <summary>Prompt</summary>
+        <div class="details-body">
+          <div id="promptText" class="text-pre">-</div>
+        </div>
+      </details>
+
+      <details>
+        <summary>Metadata (JSON)</summary>
+        <div class="details-body">
+          <div id="metadataJson" class="mono">-</div>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel">
+      <div id="mediaGrid" class="media-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    const els = {
+      prevBtn: document.getElementById('prevBtn'),
+      nextBtn: document.getElementById('nextBtn'),
+      jumpBtn: document.getElementById('jumpBtn'),
+      jumpInput: document.getElementById('jumpInput'),
+      counter: document.getElementById('counter'),
+      status: document.getElementById('status'),
+      sampleId: document.getElementById('sampleId'),
+      deviceA: document.getElementById('deviceA'),
+      deviceB: document.getElementById('deviceB'),
+      articleUrl: document.getElementById('articleUrl'),
+      targetText: document.getElementById('targetText'),
+      promptText: document.getElementById('promptText'),
+      metadataJson: document.getElementById('metadataJson'),
+      mediaGrid: document.getElementById('mediaGrid')
+    };
+
+    const imageSlots = [
+      { idx: 0, title: 'Overview A' },
+      { idx: 1, title: 'Overview B' },
+      { idx: 2, title: 'Tile A0' },
+      { idx: 3, title: 'Tile B0' },
+      { idx: 4, title: 'Tile A1' },
+      { idx: 5, title: 'Tile B1' }
+    ];
+
+    let dataset = [];
+    let currentIndex = 0;
+
+    function setStatus(text, isError = false) {
+      els.status.textContent = text;
+      els.status.classList.toggle('error', isError);
+    }
+
+    function parseJsonl(text) {
+      const lines = text.split('\n').filter((line) => line.trim().length > 0);
+      const parsed = [];
+
+      for (let i = 0; i < lines.length; i += 1) {
+        try {
+          parsed.push(JSON.parse(lines[i]));
+        } catch (err) {
+          console.warn('Invalid JSONL line', i + 1, err);
+        }
+      }
+
+      return parsed;
+    }
+
+    function safeText(value, fallback = '-') {
+      if (value === null || value === undefined || value === '') {
+        return fallback;
+      }
+      return String(value);
+    }
+
+    function createImageCard(title, imagePath) {
+      const card = document.createElement('article');
+      card.className = 'media-card';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'thumb-wrap';
+
+      const img = document.createElement('img');
+      img.alt = title;
+
+      const src = imagePath ? `dataset/${imagePath}` : '';
+      img.src = src;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+
+      img.onerror = () => {
+        img.alt = `${title}: missing`;
+        img.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="700" height="525"><rect width="100%" height="100%" fill="%23111"/><text x="50%" y="50%" fill="%23ddd" text-anchor="middle" dominant-baseline="middle" font-family="monospace" font-size="22">image not found</text></svg>';
+      };
+
+      const caption = document.createElement('div');
+      caption.className = 'media-caption';
+      caption.textContent = `${title}: ${safeText(imagePath, 'missing')}`;
+
+      wrap.appendChild(img);
+      card.appendChild(wrap);
+      card.appendChild(caption);
+      return card;
+    }
+
+    function renderCurrentItem() {
+      const item = dataset[currentIndex];
+      if (!item) {
+        return;
+      }
+
+      els.counter.textContent = `${currentIndex + 1} / ${dataset.length}`;
+      els.prevBtn.disabled = currentIndex <= 0;
+      els.nextBtn.disabled = currentIndex >= dataset.length - 1;
+
+      els.sampleId.textContent = safeText(item.id, String(currentIndex));
+      els.deviceA.textContent = safeText(item.metadata?.device_a, 'Unknown');
+      els.deviceB.textContent = safeText(item.metadata?.device_b, 'Unknown');
+
+      if (item.metadata?.article_url) {
+        els.articleUrl.textContent = '';
+        const link = document.createElement('a');
+        link.href = String(item.metadata.article_url);
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = String(item.metadata.article_url);
+        els.articleUrl.appendChild(link);
+      } else {
+        els.articleUrl.textContent = '-';
+      }
+
+      els.targetText.textContent = safeText(item.target, '-');
+      els.promptText.textContent = safeText(item.prompt, '-');
+      els.metadataJson.textContent = JSON.stringify(item.metadata || {}, null, 2);
+
+      els.mediaGrid.innerHTML = '';
+      const images = Array.isArray(item.images) ? item.images : [];
+      for (const slot of imageSlots) {
+        const imagePath = images[slot.idx] || '';
+        els.mediaGrid.appendChild(createImageCard(slot.title, imagePath));
+      }
+
+      setStatus('Use Left/Right arrows or buttons to navigate.');
+    }
+
+    function goToIndex(index) {
+      if (Number.isNaN(index) || index < 0 || index >= dataset.length) {
+        setStatus(`Index out of range. Valid: 1-${dataset.length}`, true);
+        return;
+      }
+      currentIndex = index;
+      renderCurrentItem();
+    }
+
+    function wireEvents() {
+      els.prevBtn.addEventListener('click', () => goToIndex(currentIndex - 1));
+      els.nextBtn.addEventListener('click', () => goToIndex(currentIndex + 1));
+
+      els.jumpBtn.addEventListener('click', () => {
+        const oneBased = Number.parseInt(els.jumpInput.value, 10);
+        goToIndex(oneBased - 1);
+      });
+
+      els.jumpInput.addEventListener('keydown', (evt) => {
+        if (evt.key === 'Enter') {
+          const oneBased = Number.parseInt(els.jumpInput.value, 10);
+          goToIndex(oneBased - 1);
+        }
+      });
+
+      document.addEventListener('keydown', (evt) => {
+        if (evt.key === 'ArrowLeft' && currentIndex > 0) {
+          goToIndex(currentIndex - 1);
+        }
+        if (evt.key === 'ArrowRight' && currentIndex < dataset.length - 1) {
+          goToIndex(currentIndex + 1);
+        }
+      });
+    }
+
+    async function init() {
+      try {
+        const response = await fetch('dataset/finetune_dataset.jsonl');
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const text = await response.text();
+        dataset = parseJsonl(text);
+
+        if (dataset.length === 0) {
+          throw new Error('No valid samples found in JSONL file.');
+        }
+
+        els.prevBtn.disabled = false;
+        els.nextBtn.disabled = false;
+        els.jumpBtn.disabled = false;
+        els.jumpInput.max = String(dataset.length);
+
+        wireEvents();
+        renderCurrentItem();
+      } catch (err) {
+        setStatus(`Failed to load dataset: ${err.message}`, true);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

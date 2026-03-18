@@ -1,0 +1,8 @@
+.venv/
+logs/
+dxomark/
+dataset/
+eval/
+runs/
+wandb/
+**/__pycache__/
