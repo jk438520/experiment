@@ -1,8 +1,8 @@
 .venv/
 logs/
 dxomark/
-dataset/
-eval/
+dataset/overviews/
+dataset/tiles/
 runs/
 wandb/
 **/__pycache__/
